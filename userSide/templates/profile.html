@@ -5,10 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Profile</title>
-    <!-- <link rel="stylesheet" href="profile.css"> -->
+    <link rel="stylesheet" href="profile.css">
 </head>
 <style>
-    /* Global Styles */
     * {
         margin: 0;
         padding: 0;
@@ -498,8 +497,7 @@
         <!-- Profile Header -->
         <div class="profile-header">
             <div class="profile-info">
-                <img src="D:/WORKSPACE/py/job_finding_portal/userSide/templates/thumbnail.webp" alt="Profile Photo"
-                    class="profile-photo">
+                <img src="C:\Users\krish\OneDrive\Desktop\Agile-Methodoloy Project\JobConnect\userSide\templates\aadhi.jpg" alt="Profile Photo"class="profile-photo">
                 <div class="profile-text">
                     <h1 id="fullName">{{ user.username }} </h1>
                     <p>{{ user_profile.about_me }}</p>
@@ -599,9 +597,39 @@
                     </div>
                 </div>
 
-                <div id="additionalTab" class="tab-content">
-                    <h2>Additional Information</h2>
-                    <p>No additional information available.</p>
+                <div id="additionalTab" class="tab-content active">
+                    <div class="space-y-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h2><i class="fa-solid fa-link"></i> Professional Links</h2>
+                                <button onclick="openModal('linksModal')" class="edit-btn">Edit</button>
+                            </div>
+                            <div class="info-list">
+                                <div class="info-item">
+                                    <span class="label flex items-center gap-2"><i class="fab fa-linkedin icon"></i> LinkedIn</span>
+                                    <a href="{{ user_profile.linkedin_url|default:'#' }}" target="_blank" id="linkedinLink" class="text-blue-600 hover:underline">{{ user_profile.linkedin_url|default:'Not Provided' }}</a>
+                                </div>
+                                <div class="info-item">
+                                    <span class="label flex items-center gap-2"><i class="fab fa-github icon"></i> GitHub</span>
+                                    <a href="{{ user_profile.github_url|default:'#' }}" target="_blank" id="githubLink" class="text-blue-600 hover:underline">{{ user_profile.github_url|default:'Not Provided' }}</a>
+                                </div>
+                                <div class="info-item">
+                                    <span class="label flex items-center gap-2"><i class="fa-solid fa-globe icon"></i> Portfolio</span>
+                                    <a href="{{ user_profile.portfolio_url|default:'#' }}" target="_blank" id="portfolioLink" class="text-blue-600 hover:underline">{{ user_profile.portfolio_url|default:'Not Provided' }}</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h2><i class="fa-solid fa-award"></i> Certifications & Awards</h2>
+                                <button onclick="openModal('certificationsModal')" class="edit-btn">Edit</button>
+                            </div>
+                            <div id="certificationsList" class="text-gray-700 whitespace-pre-line">
+                                {{ user_profile.certifications|default:'No certifications listed.' }}
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="resumeTab" class="tab-content">
@@ -610,7 +638,7 @@
                         <div id="noResumeSection" class="resume-section">
                             <p>No resume uploaded yet.</p>
                             <label for="resumeUpload" class="upload-btn">Upload Resume</label>
-                            <input type="file" id="resumeUpload" accept=".pdf,.doc,.docx" style="display: none;">
+                            <input type="file" id="resumeUpload" accept=".pdf;.doc;.docx" style="display: none;">
                         </div>
                         <div id="resumeSection" class="resume-section" style="display: none;">
                             <div class="resume-info">
@@ -788,6 +816,53 @@
 
     <div id="toast" class="toast"></div>
 
+    <div id="linksModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Edit Professional Links</h2>
+            <span class="close" onclick="closeModal('linksModal')">&times;</span>
+        </div>
+        <form id="linksForm" method="POST" action="{% url 'edit_links' username=user.username %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="editLinkedin">LinkedIn URL:</label>
+                <input type="url" id="editLinkedin" name="linkedin_url" value="{{ user_profile.linkedin_url }}" placeholder="https://www.linkedin.com/in/yourprofile">
+            </div>
+            <div class="form-group">
+                <label for="editGithub">GitHub URL:</label>
+                <input type="url" id="editGithub" name="github_url" value="{{ user_profile.github_url }}" placeholder="https://github.com/yourusername">
+            </div>
+            <div class="form-group">
+                <label for="editPortfolio">Portfolio/Website URL:</label>
+                <input type="url" id="editPortfolio" name="portfolio_url" value="{{ user_profile.portfolio_url }}" placeholder="https://yourportfolio.com">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="cancel-btn" onclick="closeModal('linksModal')">Cancel</button>
+                <button type="submit" class="save-btn">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    <div id="certificationsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Certifications & Awards</h2>
+                <span class="close" onclick="closeModal('certificationsModal')">&times;</span>
+            </div>
+            <form id="certificationsForm" method="POST" action="{% url 'edit_certifications' username=user.username %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="editCertifications">List your certifications (one per line):</label>
+                    <textarea id="editCertifications" name="certifications" rows="6" placeholder="e.g., AWS Certified Cloud Practitioner&#10;Google Analytics IQ Certification">{{ user_profile.certifications }}</textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="cancel-btn" onclick="closeModal('certificationsModal')">Cancel</button>
+                    <button type="submit" class="save-btn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <script>
         // Tab Switching
         function switchTab(tabId) {

@@ -9,7 +9,16 @@ from rest_framework.response import Response
 import os
 from django.http import JsonResponse
 from django.conf import settings
-
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.conf import settings
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+import google.generativeai as genai
+import json
+import PyPDF2
+import docx2txt
+import io
 
 
 # Create your views here.
@@ -225,4 +234,108 @@ def applyingJob(request):
         return redirect('user_dashboard')  # or wherever you want after applying
 
     return redirect('user_dashboard')
+def edit_certifications(request, username):
+    user = get_object_or_404(UserRegister, username=username)
+    user_profile = get_object_or_404(UserProfile, user=user)
+
+    if request.method == 'POST':
+        # Get data from the textarea and save it
+        user_profile.certifications = request.POST.get('certifications')
+        user_profile.save()
+        messages.success(request, 'Certifications updated successfully!')
+        return redirect('profile_view', username=username)
+
+    return redirect('profile_view', username=username)
+
+
+def edit_links(request, username):
+    user = get_object_or_404(UserRegister, username=username)
+    user_profile = get_object_or_404(UserProfile, user=user)
+
+    if request.method == 'POST':
+        # Get data from the submitted form and update the user_profile object
+        user_profile.linkedin_url = request.POST.get('linkedin_url')
+        user_profile.github_url = request.POST.get('github_url')
+        user_profile.portfolio_url = request.POST.get('portfolio_url')
+        user_profile.save()
+        messages.success(request, 'Professional links updated successfully!')
+        return redirect('profile_view', username=username) # Redirect back to the profile page
+
+    return redirect('profile_view', username=username)
+
+def ats_checker_page(request):
+    """
+    Renders the ATS Resume Scan page.
+    """
+    user_id = request.session.get('user_id')
+    if not user_id:
+        # Redirect to login if user is not authenticated
+        return redirect('user-login') 
     
+    try:
+        # We fetch the user object to pass to the template for the navbar
+        user = UserRegister.objects.get(id=user_id)
+        context = {'user': user}
+        return render(request, 'ats_checker.html', context)
+    except UserRegister.DoesNotExist:
+        # Handle case where user_id in session is invalid
+        return redirect('user-login')
+    
+@csrf_exempt # Temporarily disable CSRF for easier testing
+def analyze_resume_api(request):
+    if request.method == 'POST':
+        resume_file = request.FILES.get('resume')
+        job_description = request.POST.get('job_description')
+
+        if not resume_file or not job_description:
+            return JsonResponse({'error': 'Missing resume or job description.'}, status=400)
+
+        mock_results = {
+            "score": 87,
+            "summary": "A strong match! Your resume aligns well with key requirements.",
+            "strengths": [
+                "Excellent alignment with 'Project Management' and 'Agile Methodologies'.",
+                "Strong technical skills in Python and SQL are well-represented."
+            ],
+            "improvements": [
+                "Consider adding specific metrics to your accomplishments (e.g., 'Increased efficiency by 20%').",
+                "Tailor the summary section to more closely mirror the language of the job posting."
+            ],
+            "keywords": {
+                "matched": ["Python", "SQL", "Agile", "Project Management"],
+                "missing": ["WireShark", "Stakeholder Communication", "Budgeting"]
+            }
+        }
+        
+        return JsonResponse(mock_results)
+    
+    return JsonResponse({'error': 'This endpoint only supports POST requests.'}, status=405)
+
+def extract_text_from_resume(resume_file):
+    text = ""
+    file_stream = io.BytesIO(resume_file.read())
+    
+    if resume_file.name.endswith('.pdf'):
+        try:
+            pdf_reader = PyPDF2.PdfReader(file_stream)
+            for page in pdf_reader.pages:
+                text += page.extract_text()
+        except Exception as e:
+            print(f"Error reading PDF: {e}")
+            return None
+            
+    elif resume_file.name.endswith('.docx'):
+        try:
+            text = docx2txt.process(file_stream)
+        except Exception as e:
+            print(f"Error reading DOCX: {e}")
+            return None
+            
+    else:
+        try:
+            text = file_stream.read().decode('utf-8')
+        except Exception as e:
+            print(f"Error reading file as text: {e}")
+            return None
+
+    return text

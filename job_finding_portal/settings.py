@@ -94,9 +94,9 @@ WSGI_APPLICATION = 'job_finding_portal.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'job_listing_portal',
+        'NAME': 'jobconnect_db',
         'USER': 'root',
-        'PASSWORD': 'vijayalakshmi',
+        'PASSWORD': 'root',
         'HOST': 'localhost',
         'PORT': '3306',
     }
@@ -138,9 +138,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = 'static/'
-
-MEDIA_URL = '/resumes/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'resumes/')
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media') 
 
 X_FRAME_OPTIONS = 'ALLOWALL'  # This allows all sites to embed the content in an iframe.
 
